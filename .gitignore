@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 .pytest_cache/
 .ruff_cache/
 .venv/
@@ -7,3 +8,15 @@ docs/
 *.pyc
 *.pyo
 .vscode/
+=======
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+>>>>>>> foundations

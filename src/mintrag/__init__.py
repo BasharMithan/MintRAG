@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from mintrag.customExceptions import (
     DocumentLoadError as DocumentLoadError,
 )
@@ -42,3 +43,7 @@ def main() -> None:
     from mintrag.main import main as run
 
     run()
+=======
+def main() -> None:
+    print("Hello from mintrag!")
+>>>>>>> foundations
