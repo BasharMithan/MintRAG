@@ -1,1 +1,1 @@
-from Lantern.ingestion.ingestion import IngestionEngine as IngestionEngine
+from lantern.ingestion.ingestion import IngestionEngine as IngestionEngine

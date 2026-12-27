@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from hashlib import sha256
 from typing import cast
 
-from Lantern.schemas import Chunk, Document
+from lantern.schemas import Chunk, Document
 
 
 def buildChunkFromChroma(

@@ -1,4 +1,4 @@
-from Lantern.commands.registry import Command
+from lantern.commands.registry import Command
 
 
 class Quit(Command):

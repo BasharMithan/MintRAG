@@ -1,11 +1,10 @@
 """Loads the document files, chunks them and build a Document object out of the document."""
 from pathlib import Path
 
-from Lantern.ports import Ingestion
-from Lantern.schemas import Document
-from Lantern.config import IngestionConfig
-from Lantern.tools import Chunker
-from Lantern.tools import Receiver
+from lantern.config import IngestionConfig
+from lantern.ports import Ingestion
+from lantern.schemas import Document
+from lantern.tools import Chunker, Receiver
 
 
 class IngestionEngine(Ingestion):

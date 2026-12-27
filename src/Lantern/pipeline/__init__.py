@@ -1,0 +1,1 @@
+from lantern.pipeline.lanternPipeline import LanternPipeline as LanternPipeline

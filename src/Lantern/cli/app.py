@@ -1,29 +1,38 @@
 from questionary import Choice, select
 
-from Lantern.commands import initalizeCommands
-from Lantern.ports import LanternInterface
+from lantern.commands import initializeCommands
+from lantern.exceptions import LanternError
+from lantern.ports import LanternInterface
 
 
 class CLI(LanternInterface):
     def __init__(self) -> None:
         self.version = "v0.1"
-        self.commandRegistery = initalizeCommands()
+        self.commandRegistry = initializeCommands()
 
 
     def run(self) -> None:
         while True:
-            action = select(
-                "Choose an action:",
-                choices=[
-                    Choice(title=command.title, value=command.name)
-                    for command in self.commandRegistery.all()
-                ],
-            ).ask()
+            try:
+                action = select(
+                    "Choose an action:",
+                    choices=[
+                        Choice(title=command.title, value=command.name)
+                        for command in self.commandRegistry.all()
+                    ],
+                ).ask()
+            except (KeyboardInterrupt, EOFError):
+                return
 
             if action is None:
                 return
 
-            if not self.commandRegistery.get(action).execute():
+            try:
+                if not self.commandRegistry.get(action).execute():
+                    return
+            except LanternError as error:
+                print(f"Lantern error: {error}")
+            except (KeyboardInterrupt, EOFError):
                 return
 
 

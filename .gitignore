@@ -1,16 +1,25 @@
 .pytest_cache/
 .ruff_cache/
-.mypy_chache/
+.mypy_cache/
 .venv/
 dist/
-docs/
+docs/*
+!docs/dev-lantern-v1.md
 *__pycache__/
 *.pyc
 *.pyo
 .vscode/
+.env
+
+docs/dev-lantern-v1.md
 
 *chroma_db/
 
-src/Lantern/database/*
-!src/Lantern/database/database.py
-!src/Lantern/database/__init__.py
+src/lantern/models/*
+
+src/lantern/database/*
+!src/lantern/database/database.py
+!src/lantern/database/__init__.py
+
+
+src/lantern/.locks/*

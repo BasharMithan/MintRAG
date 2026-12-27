@@ -4,9 +4,14 @@ from pathlib import Path
 
 import pymupdf
 
-from Lantern.config import IngestionConfig
-from Lantern.schemas import Document
-from Lantern.ports import DocumentReceiver
+from lantern.config import IngestionConfig
+from lantern.exceptions import (
+    DocumentLoadError,
+    DocumentNotFoundError,
+    UnsupportedDocumentTypeError,
+)
+from lantern.ports import DocumentReceiver
+from lantern.schemas import Document
 
 
 class Receiver(DocumentReceiver):
@@ -16,41 +21,50 @@ class Receiver(DocumentReceiver):
 
 
     def load(self, source: Path) -> Document:
-        path = Path(source).expanduser().resolve(strict=True)
+        try:
+            path = Path(source).expanduser().resolve(strict=True)
+        except FileNotFoundError as error:
+            raise DocumentNotFoundError(f"Document not found: {source}") from error
+        except OSError as error:
+            raise DocumentLoadError(f"Could not access document: {source}") from error
 
-        print("File exists.")
-
-
+        if not path.is_file():
+            raise DocumentLoadError(f"Document source is not a file: {path}")
         if path.suffix.lower() not in self.config.supportedFormats:
-            # TODO: Implement a custom excpetion
-            ...
+            raise UnsupportedDocumentTypeError(
+                f"Unsupported document type {path.suffix!r}; supported formats: "
+                f"{', '.join(sorted(self.config.supportedFormats))}"
+            )
 
-        print("file format is supported.")
+        try:
+            if path.suffix.lower() == ".pdf":
+                text = self.readPDFFile(path)
+            else:
+                text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError, pymupdf.FileDataError) as error:
+            raise DocumentLoadError(f"Could not read document: {path}") from error
 
-
-        if path.suffix.lower() == ".pdf":
-            text = self.readPDFFile(path)
-
-        else:
-            with path.open("r", encoding="utf-8", newline="") as file:
-                text = file.read()
-
-
-        documentID = json.dumps([str(path), text],ensure_ascii=False,).encode("utf-8")
-
-        return Document(documentID=sha256(documentID).hexdigest(), source=str(path), text=text)
+        documentID = json.dumps([str(path), text], ensure_ascii=False).encode("utf-8")
+        return Document(
+            documentID=sha256(documentID).hexdigest(),
+            source=str(path),
+            text=text,
+        )
 
 
 
     def readPDFFile(self, source: Path) -> str:
         paragraphs: list[str] = []
 
-        with pymupdf.open(source) as document:
-            for page in document:
-                for block in page.get_text("blocks"):
-                    text = block[4].strip()
-                    if text:
-                        paragraphs.append(text)
+        try:
+            with pymupdf.open(source) as document:
+                for page in document:
+                    for block in page.get_text("blocks"):
+                        text = block[4].strip()
+                        if text:
+                            paragraphs.append(text)
+        except (pymupdf.FileDataError, OSError) as error:
+            raise DocumentLoadError(f"Could not parse PDF document: {source}") from error
 
         return "\n\n".join(paragraphs)
 

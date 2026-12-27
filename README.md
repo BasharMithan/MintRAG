@@ -1,8 +1,8 @@
 # Lantern
 
-Lantern is an early Python prototype for loading local documents and splitting
-their text into overlapping chunks. Its interactive CLI uses a command
-registry to present available actions and dispatch the selected command.
+Lantern loads local documents, indexes their text, and answers questions using
+retrieval-augmented generation. Its interactive CLI uses a command registry to
+present available actions and dispatch the selected command.
 
 ## Requirements
 
@@ -20,30 +20,30 @@ uv sync --group dev
 ## Run the CLI
 
 ```powershell
-uv run Lantern
+uv run lantern
 ```
 
 You can also start the CLI module directly:
 
 ```powershell
-uv run python -m Lantern.cli.app
+uv run python -m lantern.cli.app
 ```
 
 The menu currently offers:
 
-- **Ingest a document** — enter a file path to load the document and split its
-  text into chunks. The command reports the source and number of chunks.
-- **Ask a question** — question answering is not implemented yet; the command
-  reports this and returns to the menu.
+- **Ingest a document** — load, clean, split, embed, and store a PDF or Markdown
+  document in Chroma.
+- **Ask a question** — retrieve and rerank relevant chunks, then generate a
+  grounded answer with Gemini and show its source chunks.
+- **Clear the database** — remove all indexed documents after confirmation.
 - **Quit** — exit the CLI.
 
-Ingestion currently creates cleaned chunks in memory. Embedding, retrieval, answer
-generation, and persistent storage are not connected to the CLI.
+The full workflow is documented in [docs/dev-lantern-v1.md](docs/dev-lantern-v1.md).
 
 ## Command pattern
 
 Each CLI command implements the `Command` protocol in
-`src/Lantern/commands/registry.py`: it provides a `name`, a menu `title`, and an
+`src/lantern/commands/registry.py`: it provides a `name`, a menu `title`, and an
 `execute()` method. `CommandRegistry` stores commands by name and rejects
 duplicate registrations. The CLI builds its menu from the registry and runs
 the selected command. A command returns `False` to exit; other commands return
@@ -51,9 +51,9 @@ the selected command. A command returns `False` to exit; other commands return
 
 To add a command:
 
-1. Implement the command protocol in a module under `src/Lantern/commands/`.
-2. Register an instance in `initalizeCommands()` in
-   `src/Lantern/commands/__init__.py`.
+1. Implement the command protocol in a module under `src/lantern/commands/`.
+2. Register an instance in `initializeCommands()` in
+   `src/lantern/commands/__init__.py`.
 3. The CLI will include it in the menu automatically.
 
 Commands that need application services should receive them through their
@@ -61,9 +61,9 @@ constructor, as the ingest command does with `IngestionEngine`.
 
 ## Ingestion
 
-The ingestion configuration currently lists `.md` and `.pdf` as supported
-formats. PDF files are read with PyMuPDF; Markdown files are read as UTF-8.
-Validation that rejects other file extensions is not finished yet.
+The ingestion configuration accepts `.md` and `.pdf` files. PDF files are read
+with PyMuPDF; Markdown files are read as UTF-8. Unsupported extensions and
+unreadable sources raise explicit Lantern exceptions.
 
 Default chunk settings are 1,000 characters per chunk with 150 characters of
 overlap. PDF text is grouped by paragraphs, cleaned before chunking, and
@@ -76,8 +76,8 @@ You can use the ingestion engine directly:
 ```python
 from pathlib import Path
 
-from Lantern.config import IngestionConfig
-from Lantern.ingestion import IngestionEngine
+from lantern.config import IngestionConfig
+from lantern.ingestion import IngestionEngine
 
 engine = IngestionEngine(config=IngestionConfig())
 document = engine.load(Path("assets") / "sample.md")
@@ -91,14 +91,17 @@ Relative file paths are resolved from the current working directory.
 ## Project structure
 
 ```text
-src/Lantern/
+src/lantern/
 ├── cli/          Interactive CLI
 ├── commands/     Command protocol, registry, and command implementations
 ├── config/       Ingestion and embedding configuration
-├── embeddings/   Embedding integration work
+├── embeddings/   Embedding and CrossEncoder ranking models
+├── generation/   Gemini answer generation
 ├── ingestion/    Document loading and chunking workflow
-├── models/       Document and chunk models
+├── models/       Local SentenceTransformers model assets
+├── pipeline/     Ingestion, retrieval, reranking, and generation orchestration
 ├── ports/        Application and infrastructure protocols
+├── database/     Persistent Chroma vector store
 └── tools/        Document receiver and chunker
 ```
 
