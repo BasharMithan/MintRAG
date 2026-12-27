@@ -1,18 +1,34 @@
+from __future__ import annotations
+
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import chromadb
 import numpy as np
 from chromadb import Documents, EmbeddingFunction, Embeddings
 
-from Lantern.schemas import Chunk, Document
-from Lantern.ports import VectorStore
-from Lantern.tools import buildChunkFromChroma, buildDocumentFromChroma
+from lantern.exceptions import InvalidQueryError, VectorStoreError
+from lantern.ports import VectorStore
+from lantern.schemas import Chunk, Document, Query
+from lantern.tools import buildChunkFromChroma, buildDocumentFromChroma
 
 
 class DisabledEmbedding(EmbeddingFunction):
     """Docs collection is only a key-value store, so skip real embeddings."""
-    def __init__(self): pass
+    def __init__(self) -> None:
+        pass
+
+    @staticmethod
+    def name() -> str:
+        return "lantern-disabled"
+
+    def get_config(self) -> dict[str, Any]:
+        return {}
+
+    @staticmethod
+    def build_from_config(config: dict[str, Any]) -> DisabledEmbedding:
+        return DisabledEmbedding()
+
     def __call__(self, input: Documents) -> Embeddings:
         return [np.array([0.0], dtype=np.float32) for _ in input]
 
@@ -24,10 +40,13 @@ class Chroma(VectorStore):
         self.load()
 
     def load(self) -> None:
-        self.client = chromadb.PersistentClient(path=str(self.path))
-        self.chunks = self.client.get_or_create_collection("chunks")
-        self.docs = self.client.get_or_create_collection(
-            "documents", embedding_function=DisabledEmbedding())
+        try:
+            self.client = chromadb.PersistentClient(path=str(self.path))
+            self.chunks = self.client.get_or_create_collection("chunks")
+            self.docs = self.client.get_or_create_collection(
+                "documents", embedding_function=DisabledEmbedding())
+        except Exception as error:
+            raise VectorStoreError(f"Could not open vector store at {self.path}.") from error
 
 
     def save(self) -> None:
@@ -35,46 +54,48 @@ class Chroma(VectorStore):
 
 
     def add(self, document: Document) -> None:
-        self.docs.upsert(
-            ids=[str(document.documentID)],
-            documents=[document.text],
-            metadatas=[{"source": document.source}]
-            )
-
         if not document.chunks:
-            return
+            raise VectorStoreError("Cannot store a document without chunks.")
+        if document.embeddings is None or len(document.embeddings) != len(document.chunks):
+            raise VectorStoreError("Every chunk must have exactly one embedding.")
 
-        kwargs = {}
+        try:
+            self.docs.upsert(
+                ids=[str(document.documentID)],
+                documents=[document.text],
+                metadatas=[{"source": document.source}],
+            )
+            self.chunks.upsert(
+                ids=[chunk.id for chunk in document.chunks],
+                documents=[chunk.text for chunk in document.chunks],
+                metadatas=[{
+                    "documentID": chunk.documentID,
+                    "source": chunk.source,
+                    "index": chunk.index,
+                    "startIndex": chunk.startIndex,
+                    "endIndex": chunk.endIndex,
+                } for chunk in document.chunks],
+                embeddings=document.embeddings.tolist(),
+            )
+        except Exception as error:
+            raise VectorStoreError(f"Could not store document {document.documentID}.") from error
 
-        if document.embeddings is not None:
-            if len(document.embeddings) != len(document.chunks):
-                raise ValueError("embeddings must match chunks 1:1")
-            kwargs["embeddings"] = [list(v) for v in document.embeddings]
-
-
-
-        self.chunks.upsert(
-            ids=[chunk.id for chunk in document.chunks],
-            documents=[chunk.text for chunk in document.chunks],
-            metadatas=[{
-                "documentID": chunk.documentID,
-                "source": chunk.source,
-                "index": chunk.index,
-                "startIndex": chunk.startIndex,
-                "endIndex": chunk.endIndex} for chunk in document.chunks],
-                **kwargs)
-
-
-
-
-
-    def search(self, query: str, documentID: str | None = None) -> list[Chunk]:
-        k = min(self.topK, self.size())      # chunk count, not doc count
-        if k == 0:
+    def search(self, query: Query, documentID: str | None = None) -> list[Chunk]:
+        if query.embeddings is None:
+            raise InvalidQueryError("Question must be embedded before searching.")
+        if query.embeddings.ndim != 1:
+            raise InvalidQueryError("Question embedding must be a single vector.")
+        k = min(self.topK, self.size())
+        if k <= 0:
             return []
-        result = self.chunks.query(
-            query_texts=[query], n_results=k,
-            where={"documentID": documentID} if documentID else None)
+        try:
+            result = self.chunks.query(
+                query_embeddings=[query.embeddings.tolist()],
+                n_results=k,
+                where={"documentID": documentID} if documentID else None,
+            )
+        except Exception as error:
+            raise VectorStoreError("Could not search the vector store.") from error
 
         ids = cast(list[list[str]], result["ids"])
         documents = cast(list[list[str]], result["documents"])

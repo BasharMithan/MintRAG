@@ -1,25 +1,25 @@
 from pathlib import Path
+
 from questionary import path
 
-from Lantern.commands.registry import Command
-from Lantern.ingestion import IngestionEngine
+from lantern.commands.registry import Command
+from lantern.pipeline import LanternPipeline
 
 
 class Ingest(Command):
     name = "ingest"
     title = "Ingest a document"
 
-    def __init__(self, ingestion: IngestionEngine) -> None:
-        self.ingestion = ingestion
+    def __init__(self, pipeline: LanternPipeline) -> None:
+        self.pipeline = pipeline
 
     def execute(self) -> bool:
         source = path("Enter the document path:", default=".").ask()
         if source is None:
             return True
 
-        document = self.ingestion.load(Path(source))
-        document = self.ingestion.split(document)
+        document = self.pipeline.ingest(Path(source))
         print(
-            f"Loaded {document.source} and created {len(document.chunks or [])} chunks."
+            f"Indexed {document.source} into {len(document.chunks or [])} chunks."
         )
         return True

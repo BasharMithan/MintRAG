@@ -1,1 +1,1 @@
-from Lantern.database.database import Chroma as Chroma
+from lantern.database.database import Chroma as Chroma

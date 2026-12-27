@@ -1,9 +1,7 @@
 from pathlib import Path
 from typing import Protocol
 
-from numpy import ndarray
-
-from Lantern.schemas import Document
+from lantern.schemas import Chunk, Document, Query
 
 
 class LanternInterface(Protocol):
@@ -49,7 +47,7 @@ class DocumentChunker(Protocol):
 
 
 class Embedder(Protocol):
-    dimentions: int
+    dimensions: int
 
     def embeddDocument(self, document: Document) -> Document:
         """Takes the document that with it's chunks, embedds them,
@@ -57,16 +55,25 @@ class Embedder(Protocol):
         ...
 
 
-    def embeddQuery(self, query: str) -> ndarray:
+    def embeddQuery(self, query: Query) -> Query:
         "Takes the query text (question) and vectorizes it (embeddings)."
         ...
 
+
+class Ranker(Protocol):
+    def rank(self, query: str, chunks: list[Chunk], topK: int) -> list[Chunk]:
+        ...
+
+
+class Generator(Protocol):
+    def generate(self, prompt: str) -> str:
+        ...
 
 
 class VectorStore(Protocol):
 
     def add(self, document: Document) -> None: ...
-    def search(self, query: str) -> list: ...
+    def search(self, query: Query, documentID: str | None = None) -> list[Chunk]: ...
     def keywordSearch(self, keyword: str) -> list: ...
     def delete(self, documentID: str) -> bool: ...
     def clear(self) -> None: ...

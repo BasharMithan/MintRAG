@@ -2,10 +2,10 @@
 import re
 from collections import Counter
 
-from Lantern.config import IngestionConfig
-from Lantern.schemas import Chunk, Document
-from Lantern.ports import DocumentChunker
-from Lantern.tools.tools import generateChunkID
+from lantern.config import IngestionConfig
+from lantern.ports import DocumentChunker
+from lantern.schemas import Chunk, Document
+from lantern.tools.tools import generateChunkID
 
 PARAGRAPH_SEPARATOR = "\n\n"
 INVISIBLE = re.compile(r"[\u200b\ufeff\x00-\x08\x0b\x0c\x0e-\x1f]")
@@ -46,6 +46,10 @@ class Chunker(DocumentChunker):
 
             if current and len(candidate) > self.config.chunkSize:
                 current = self.flush(current, document, chunks)
+                while current and len(
+                    PARAGRAPH_SEPARATOR.join([item[0] for item in current] + [paragraph])
+                ) > self.config.chunkSize:
+                    current.pop(0)
 
             current.append((paragraph, start, end))
 
@@ -73,8 +77,6 @@ class Chunker(DocumentChunker):
             if WATERMARK.match(paragraph) or PAGE_NUMBER.match(paragraph):
                 continue
             if DOTS.search(paragraph):
-                continue
-            if len(paragraph) < 40 and not NUMBERED_HEADING.match(paragraph):
                 continue
             cleaned.append(paragraph)
 

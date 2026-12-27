@@ -1,5 +1,6 @@
 import numpy as np
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+
 
 class Chunk(BaseModel):
     id: str
@@ -13,9 +14,25 @@ class Chunk(BaseModel):
 
 
 class Document(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     documentID: str
     text: str
     source: str
 
     chunks: list[Chunk] | None = None
-    embeddings: tuple[tuple[float]] | None = None
+    embeddings: np.ndarray | None = None
+
+
+
+
+class Query(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    text: str
+    embeddings: np.ndarray | None = None
+
+
+class Answer(BaseModel):
+    text: str
+    sources: list[Chunk]

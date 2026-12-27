@@ -1,6 +1,5 @@
-
-from Lantern.ports import VectorStore
-from Lantern.schemas import Chunk
+from lantern.ports import VectorStore
+from lantern.schemas import Chunk, Query
 
 
 class KeywordSearcher:
@@ -13,14 +12,19 @@ class KeywordSearcher:
 
     def search(self, keyword: str) -> list[Chunk]:
         """Search the vector database for a specific keyword."""
-        ...
+        if not keyword.strip() or self.topK <= 0:
+            return []
+        return self.store.keywordSearch(keyword)[:self.topK]
 
 
 
 class SemanticSearch:
     def __init__(self, store: VectorStore, topK: int = 5) -> None:
-        pass
+        self.store = store
+        self.topK = topK
 
 
-    def search(self, queryEmbedding: list[int]) -> list[Chunk]:
-        ...
+    def search(self, query: Query) -> list[Chunk]:
+        if self.topK <= 0:
+            return []
+        return self.store.search(query)[:self.topK]

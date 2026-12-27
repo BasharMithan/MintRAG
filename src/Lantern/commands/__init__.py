@@ -1,17 +1,17 @@
-from Lantern.commands.ask import Ask as Ask
-from Lantern.commands.ingest import Ingest as Ingest
-from Lantern.commands.quit import Quit as Quit
-from Lantern.commands.registry import Command as Command
-from Lantern.commands.registry import CommandRegistry as CommandRegistry
+from lantern.commands.ask import Ask as Ask
+from lantern.commands.clear import Clear as Clear
+from lantern.commands.ingest import Ingest as Ingest
+from lantern.commands.quit import Quit as Quit
+from lantern.commands.registry import Command as Command
+from lantern.commands.registry import CommandRegistry as CommandRegistry
+from lantern.pipeline import LanternPipeline
 
-from Lantern.ingestion import IngestionEngine
-from Lantern.config import IngestionConfig
 
-
-def initalizeCommands() -> CommandRegistry:
-    ingestion = IngestionEngine(config=IngestionConfig())
+def initializeCommands() -> CommandRegistry:
+    pipeline = LanternPipeline()
     commands = CommandRegistry()
-    commands.register(Ingest(ingestion))
-    commands.register(Ask())
+    commands.register(Ingest(pipeline))
+    commands.register(Ask(pipeline))
+    commands.register(Clear(pipeline))
     commands.register(Quit())
     return commands

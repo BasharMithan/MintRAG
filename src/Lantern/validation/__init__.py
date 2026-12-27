@@ -1,0 +1,1 @@
+from lantern.validation.validator import DocumentValidator as DocumentValidator
