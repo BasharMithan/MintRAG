@@ -1,0 +1,1 @@
+from mintrag.validation.validator import DocumentValidator as DocumentValidator

@@ -1,0 +1,1 @@
+from mintrag.pipeline.mintRAGPipeline import MintRAGPipeline as MintRAGPipeline
