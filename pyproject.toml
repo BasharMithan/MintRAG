@@ -1,5 +1,5 @@
 [project]
-name = "lantern"
+name = "mintrag"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -29,10 +29,10 @@ dependencies = [
 ]
 
 [project.scripts]
-lantern = "lantern:main"
+mintrag = "mintrag:main"
 
 [tool.pytest.ini_options]
-testpaths = ["src/lantern/tests"]
+testpaths = ["src/mintrag/tests"]
 python_files = ["test*.py"]
 python_classes = ["Test*"]
 python_functions = ["test*"]

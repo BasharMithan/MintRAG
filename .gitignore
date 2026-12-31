@@ -4,22 +4,24 @@
 .venv/
 dist/
 docs/*
-!docs/dev-lantern-v1.md
+!docs/dev-mintrag-v1.md
 *__pycache__/
 *.pyc
 *.pyo
 .vscode/
 .env
 
-docs/dev-lantern-v1.md
+docs/dev-mintrag-v1.md
 
 *chroma_db/
 
-src/lantern/models/*
+src/mintrag/models/*
 
-src/lantern/database/*
-!src/lantern/database/database.py
-!src/lantern/database/__init__.py
+src/mintrag/database/*
+!src/mintrag/database/database.py
+!src/mintrag/database/__init__.py
 
 
-src/lantern/.locks/*
+src/mintrag/.locks/*
+
+src/mintrag/eval/*
